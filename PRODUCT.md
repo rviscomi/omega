@@ -37,7 +37,7 @@ Combines single-finger/mouse spline flight-path drawing, orbital warp-in fleet c
 
 ## Brand Commitments
 
-- Faithful homage to *Strikefleet Omega* ("OMEGA" / *Strikefleet Omega*).
+- **Aegis Omega** — original tactical space-fleet title inspired by classic line-drawing space RTS games.
 - Procedural sci-fi vector aesthetic with dramatic, high-craft visual effects.
 
 ## Product Principles

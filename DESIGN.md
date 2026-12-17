@@ -1,4 +1,4 @@
-# Design System — Strikefleet Omega
+# Design System — Aegis Omega
 
 ## Aesthetic Direction: Orbital Command Table
 

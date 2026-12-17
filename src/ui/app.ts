@@ -144,7 +144,7 @@ export class OmegaApp {
     const hasProgress = save.highestUnlockedMission > 1 || totalStars > 0;
 
     this.root.innerHTML = `
-      <section class="title-screen" aria-label="Strikefleet Omega">
+      <section class="title-screen" aria-label="Aegis Omega">
         <div class="title-top-bar">
           <button type="button" class="btn btn--ghost btn--icon" id="btn-open-settings" aria-label="Open Settings">
             ${ICONS.settings}
@@ -152,7 +152,7 @@ export class OmegaApp {
         </div>
 
         <div class="title-masthead">
-          <h1 class="title-heading" data-focus-heading tabindex="-1">Strikefleet <span>Omega</span></h1>
+          <h1 class="title-heading" data-focus-heading tabindex="-1">Aegis <span>Omega</span></h1>
           <p class="title-lead">
             Command humanity's last orbital fleet. Draw squadron flight paths, mine crystals to warp in carriers, call artillery strikes, and unleash Death Blossom against the Hive.
           </p>
