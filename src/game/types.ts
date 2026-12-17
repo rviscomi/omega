@@ -103,6 +103,7 @@ export interface StrikeCraft {
   fireRate: number;
   path: Vec2[];
   pathIndex: number;
+  pathDir: 1 | -1;
   state: 'follow' | 'engage' | 'patrol' | 'mine_to' | 'mining' | 'return';
   targetId: number | null;
   cargo: number;

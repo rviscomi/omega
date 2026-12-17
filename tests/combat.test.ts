@@ -78,4 +78,30 @@ describe('combat simulation & balance', () => {
     expect(fighter.pathIndex).toBeGreaterThan(Math.floor(fighter.path.length / 2));
     expect(targetWp.x).toBeGreaterThan(carrier.x + 250);
   });
+
+  it('sweeps back and forth along the drawn flight path instead of circling only the endpoint', () => {
+    const mission = CAMPAIGN_MISSIONS[0];
+    const sim = new BattleSimulation(mission, DEFAULT_UPGRADES);
+    const carrier = sim.supportShips.find((s) => s.type === 'fighter_carrier')!;
+
+    // Clear enemies so fighter purely traces its drawn flight path
+    sim.enemies = [];
+    for (let i = 0; i < 60; i++) sim.update(1 / 60);
+    const fighter = sim.strikeCraft.find((c) => c.carrierId === carrier.id)!;
+    expect(fighter).toBeDefined();
+
+    // Place fighter right at the end of its path heading forward
+    const lastIdx = fighter.path.length - 1;
+    fighter.x = fighter.path[lastIdx].x;
+    fighter.y = fighter.path[lastIdx].y;
+    fighter.pathIndex = lastIdx;
+    fighter.pathDir = 1;
+
+    sim.enemies = [];
+    sim.update(1 / 60);
+
+    // Should reverse direction and sweep back along the path rather than stalling at lastIdx
+    expect(fighter.pathDir).toBe(-1);
+    expect(fighter.pathIndex).toBe(lastIdx - 1);
+  });
 });

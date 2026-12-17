@@ -516,6 +516,7 @@ export class BattleSimulation {
               }
             }
             craft.pathIndex = Math.min(bestIdx + 1, resampled.length - 1);
+            craft.pathDir = 1;
             if (craft.type === 'miner') {
               craft.state = 'mine_to';
             } else {
@@ -961,6 +962,7 @@ export class BattleSimulation {
       fireRate: craftType === 'interceptor' ? 0.38 : craftType === 'bomber' ? 1.25 : 0.52,
       path,
       pathIndex: Math.min(1, path.length - 1),
+      pathDir: 1,
       state: craftType === 'miner' ? 'mine_to' : 'follow',
       targetId: null,
       cargo: 0,
@@ -1011,22 +1013,27 @@ export class BattleSimulation {
         c.state = 'follow';
         const wp = c.path[c.pathIndex] ?? c.path[c.path.length - 1];
         if (dist(c, wp) < 28) {
-          if (c.pathIndex < c.path.length - 1) {
-            c.pathIndex++;
+          const isClosedLoop =
+            c.path.length >= 6 &&
+            dist(c.path[0], c.path[c.path.length - 1]) <= 64;
+
+          if (isClosedLoop) {
+            c.pathIndex = (c.pathIndex + 1) % c.path.length;
           } else {
-            // Orbit around final patrol beacon
-            c.state = 'patrol';
-            c.patrolAngle += dt * 2.1;
-            const orbitTarget = {
-              x: wp.x + Math.cos(c.patrolAngle) * 44,
-              y: wp.y + Math.sin(c.patrolAngle) * 44,
-            };
-            desiredAngle = angleBetween(c, orbitTarget);
+            const nextIdx = c.pathIndex + c.pathDir;
+            if (nextIdx >= c.path.length) {
+              c.pathDir = -1;
+              c.pathIndex = Math.max(0, c.path.length - 2);
+            } else if (nextIdx < 0) {
+              c.pathDir = 1;
+              c.pathIndex = Math.min(1, c.path.length - 1);
+            } else {
+              c.pathIndex = nextIdx;
+            }
           }
         }
-        if (c.state === 'follow') {
-          desiredAngle = angleBetween(c, wp);
-        }
+        const activeWp = c.path[c.pathIndex] ?? c.path[c.path.length - 1];
+        desiredAngle = angleBetween(c, activeWp);
       } else {
         c.patrolAngle += dt * 1.8;
         desiredAngle = c.patrolAngle;
