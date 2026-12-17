@@ -42,19 +42,19 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'First Contact',
     briefing:
       'Earth is gone. Drag from your Starfighter Carrier to draw intercept paths and protect the Flagship from Hive scout swarms.',
-    startingCrystals: 80,
+    startingCrystals: 45,
     startingShips: ['fighter_carrier', 'mining_carrier'],
     asteroidCount: 3,
-    asteroidRichness: 90,
+    asteroidRichness: 110,
     creditReward: 120,
     nebulaHue: 205,
     waves: [
-      w([{ type: 'swarmer', count: 5, delay: 0.5, interval: 0.65, edge: 'right' }], 'WAVE 1 — SCOUT SWARM'),
-      w([{ type: 'swarmer', count: 8, delay: 0.4, interval: 0.52, edge: 'right' }], 'WAVE 2 — FORWARD SCREEN'),
+      w([{ type: 'swarmer', count: 7, delay: 0.5, interval: 0.55, edge: 'right' }], 'WAVE 1 — SCOUT SWARM'),
+      w([{ type: 'swarmer', count: 10, delay: 0.4, interval: 0.46, edge: 'pincer' }], 'WAVE 2 — FLANKING SCREEN'),
       w(
         [
-          { type: 'swarmer', count: 7, delay: 0.3, interval: 0.45, edge: 'top_right' },
-          { type: 'hive_fighter', count: 3, delay: 1.8, interval: 0.9, edge: 'bottom_right' },
+          { type: 'swarmer', count: 9, delay: 0.3, interval: 0.42, edge: 'top_right' },
+          { type: 'hive_fighter', count: 4, delay: 1.5, interval: 0.8, edge: 'bottom_right' },
         ],
         'FINAL WAVE — STRIKER FLIGHT',
       ),
@@ -68,7 +68,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'Crystal Harvest',
     briefing:
       'Harvest crystal asteroids with your Mining Carrier and warp in an Artillery Gunship to shatter dense swarms.',
-    startingCrystals: 110,
+    startingCrystals: 60,
     startingShips: ['fighter_carrier', 'mining_carrier'],
     asteroidCount: 4,
     asteroidRichness: 110,
@@ -95,7 +95,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'Corrosive Skies',
     briefing:
       'Acid Bombers bypass frontlines to melt your carriers. Tap anywhere to shell clusters with Artillery and unlock Interceptors.',
-    startingCrystals: 120,
+    startingCrystals: 65,
     startingShips: ['fighter_carrier', 'artillery'],
     asteroidCount: 4,
     asteroidRichness: 115,
@@ -125,7 +125,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'Air Superiority',
     briefing:
       'Deploy Interceptor Carriers to shred enemy Acid Bombers and Stalkers before they reach your orbital ring.',
-    startingCrystals: 130,
+    startingCrystals: 70,
     startingShips: ['interceptor_carrier', 'mining_carrier'],
     asteroidCount: 4,
     asteroidRichness: 120,
@@ -154,7 +154,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'Heavy Vanguard',
     briefing:
       'Armored Brood Carriers have entered Sol. Hold the line and unlock Heavy Bombers to crack their chitin.',
-    startingCrystals: 150,
+    startingCrystals: 80,
     startingShips: ['fighter_carrier', 'interceptor_carrier'],
     asteroidCount: 4,
     asteroidRichness: 130,
@@ -184,7 +184,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'Hive Overlord',
     briefing:
       'BOSS ENCOUNTER: The Sol Sector Hive Overlord is advancing. Focus Heavy Bombers on its hull and clear brood surges with Death Blossom.',
-    startingCrystals: 180,
+    startingCrystals: 100,
     startingShips: ['fighter_carrier', 'bomber_carrier'],
     asteroidCount: 4,
     asteroidRichness: 140,
@@ -216,7 +216,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'Broken Belt',
     briefing:
       'Welcome to Proxima Drift. Rich crystal fields fuel rapid fleet expansion—watch for Stalker Destroyers flanking from the edges.',
-    startingCrystals: 140,
+    startingCrystals: 80,
     startingShips: ['mining_carrier', 'interceptor_carrier'],
     asteroidCount: 5,
     asteroidRichness: 150,
@@ -245,7 +245,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'Crimson Siege',
     briefing:
       'First sighting of Crimson Dreadnoughts. Route Heavy Bombers directly onto their armored carapace while Interceptors guard your flank.',
-    startingCrystals: 160,
+    startingCrystals: 95,
     startingShips: ['bomber_carrier', 'interceptor_carrier'],
     asteroidCount: 4,
     asteroidRichness: 145,
@@ -274,7 +274,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'Arc Defense',
     briefing:
       'Overwhelming enemy projectile barrages ahead. Clear this sector to unlock the Tesla Defense Cruiser for automated point-defense.',
-    startingCrystals: 170,
+    startingCrystals: 100,
     startingShips: ['fighter_carrier', 'artillery'],
     asteroidCount: 4,
     asteroidRichness: 150,
@@ -304,7 +304,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'Lightning Wall',
     briefing:
       'Test your new Tesla Cruiser against dense pincer assaults. Tap the Tesla Cruiser when charged to unleash an EMP shockwave.',
-    startingCrystals: 180,
+    startingCrystals: 105,
     startingShips: ['tesla', 'bomber_carrier'],
     asteroidCount: 4,
     asteroidRichness: 155,
@@ -333,7 +333,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'Brood Armada',
     briefing:
       'Multiple Brood Carriers are flooding the sector. Combine Artillery barrages with Bomber strikes before swarms overwhelm the perimeter.',
-    startingCrystals: 200,
+    startingCrystals: 115,
     startingShips: ['bomber_carrier', 'artillery', 'mining_carrier'],
     asteroidCount: 5,
     asteroidRichness: 165,
@@ -362,7 +362,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'Leviathan Dreadnought',
     briefing:
       'BOSS ENCOUNTER: The Leviathan Dreadnought carries a sweeping thermal lance. Deploy Bombers, Tesla defense, and Death Blossom.',
-    startingCrystals: 220,
+    startingCrystals: 130,
     startingShips: ['bomber_carrier', 'tesla', 'interceptor_carrier'],
     asteroidCount: 4,
     asteroidRichness: 170,
@@ -394,7 +394,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'Event Horizon',
     briefing:
       'Entering the Obsidian Maw. Obsidian Big Berthas carry ultra-dense carapace—upgraded Heavy Bombers are mandatory.',
-    startingCrystals: 210,
+    startingCrystals: 120,
     startingShips: ['bomber_carrier', 'tesla', 'mining_carrier'],
     asteroidCount: 5,
     asteroidRichness: 185,
@@ -423,7 +423,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'Pincer Storm',
     briefing:
       'Relentless multi-angle flanking from Stalkers and Acid Bombers. Keep Interceptors patrolling high and low corridors.',
-    startingCrystals: 220,
+    startingCrystals: 125,
     startingShips: ['interceptor_carrier', 'tesla', 'artillery'],
     asteroidCount: 4,
     asteroidRichness: 180,
@@ -452,7 +452,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'Iron Gauntlet',
     briefing:
       'Wave after wave of armored capital ships. Prioritize mining early so you can fill every orbital warp slot.',
-    startingCrystals: 230,
+    startingCrystals: 130,
     startingShips: ['bomber_carrier', 'mining_carrier', 'tesla'],
     asteroidCount: 5,
     asteroidRichness: 200,
@@ -481,7 +481,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'Queen’s Guard',
     briefing:
       'Elite Hive escorts guard the approach to the Queen’s nest. Every ship class in your fleet will be tested.',
-    startingCrystals: 250,
+    startingCrystals: 140,
     startingShips: ['fighter_carrier', 'bomber_carrier', 'tesla'],
     asteroidCount: 4,
     asteroidRichness: 195,
@@ -511,7 +511,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'Threshold of the Maw',
     briefing:
       'The final barrier before the Hive Queen. Survive four escalating waves of Obsidian Dreadnoughts and elite brood swarms.',
-    startingCrystals: 260,
+    startingCrystals: 145,
     startingShips: ['bomber_carrier', 'interceptor_carrier', 'tesla'],
     asteroidCount: 5,
     asteroidRichness: 210,
@@ -544,7 +544,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     name: 'The Hive Queen',
     briefing:
       'FINAL BOSS: Destroy the Hive Queen to avenge Earth. Intercept her plasma barrages with Tesla cruisers, hammer her core with Bombers, and unleash Death Blossom.',
-    startingCrystals: 300,
+    startingCrystals: 165,
     startingShips: ['bomber_carrier', 'interceptor_carrier', 'tesla'],
     asteroidCount: 5,
     asteroidRichness: 220,

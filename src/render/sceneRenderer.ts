@@ -125,6 +125,16 @@ export class SceneRenderer {
 
     // Support ships
     for (const s of sim.supportShips) {
+      if (sim.selectedShipId === s.id) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(240, 165, 0, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.radius + 12, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       drawSupportShip(ctx, s.type, s.x, s.y, s.warpProgress, s.hitFlash, sim.time);
       if (s.hp < s.maxHp) {
         this.drawHealthArc(

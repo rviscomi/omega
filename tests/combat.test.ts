@@ -4,16 +4,16 @@ import { DEFAULT_UPGRADES, getDamageMultiplier } from '../src/game/balance';
 import { BattleSimulation } from '../src/game/simulation';
 
 describe('combat simulation & balance', () => {
-  it('enforces rock-paper-scissors damage multipliers', () => {
-    expect(getDamageMultiplier('fighter_laser', 'light')).toBeGreaterThan(1);
-    expect(getDamageMultiplier('fighter_laser', 'heavy')).toBeLessThan(0.6);
-    expect(getDamageMultiplier('interceptor_pulse', 'air')).toBeGreaterThan(1.5);
-    expect(getDamageMultiplier('bomber_torpedo', 'heavy')).toBeGreaterThan(1.5);
-    expect(getDamageMultiplier('bomber_torpedo', 'boss')).toBeGreaterThan(1.5);
+  it('enforces sharp rock-paper-scissors damage multipliers', () => {
+    expect(getDamageMultiplier('fighter_laser', 'light')).toBeGreaterThanOrEqual(1.35);
+    expect(getDamageMultiplier('fighter_laser', 'heavy')).toBeLessThanOrEqual(0.35);
+    expect(getDamageMultiplier('interceptor_pulse', 'air')).toBeGreaterThanOrEqual(1.9);
+    expect(getDamageMultiplier('bomber_torpedo', 'heavy')).toBeGreaterThanOrEqual(2.0);
+    expect(getDamageMultiplier('bomber_torpedo', 'boss')).toBeGreaterThanOrEqual(2.0);
   });
 
-  it('allows warping support ships into open orbital slots and deducts crystals', () => {
-    const mission = CAMPAIGN_MISSIONS[0];
+  it('allows warping support ships into open orbital slots, deducting crystals, and scuttling for 50% refund', () => {
+    const mission = CAMPAIGN_MISSIONS[1]; // starts with 60 crystals
     const sim = new BattleSimulation(mission, DEFAULT_UPGRADES);
     const initialShips = sim.supportShips.length;
     const initialCrystals = sim.crystals;
@@ -22,6 +22,12 @@ describe('combat simulation & balance', () => {
     expect(sim.warpShipIntoSlot('fighter_carrier')).toBe(true);
     expect(sim.supportShips.length).toBe(initialShips + 1);
     expect(sim.crystals).toBe(initialCrystals - 60);
+
+    const newest = sim.supportShips[sim.supportShips.length - 1];
+    const refunded = sim.scuttleSupportShip(newest.id);
+    expect(refunded).toBe(30);
+    expect(sim.supportShips.length).toBe(initialShips);
+    expect(sim.crystals).toBe(initialCrystals - 30);
   });
 
   it('launches strike craft and clears enemies with Death Blossom when charged', () => {

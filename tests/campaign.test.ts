@@ -44,7 +44,7 @@ describe('campaign & persistence', () => {
     const store = new SaveStore(storage);
     expect(store.getState().highestUnlockedMission).toBe(1);
 
-    store.recordBattleResult(
+    const firstPayout = store.recordBattleResult(
       {
         missionId: 1,
         victory: true,
@@ -60,6 +60,25 @@ describe('campaign & persistence', () => {
       },
       0,
     );
+    expect(firstPayout).toBe(200);
+
+    // Replaying an already-cleared 3-star mission pays 40% to prevent farm-breaking the economy
+    const replayPayout = store.recordBattleResult(
+      {
+        missionId: 1,
+        victory: true,
+        stars: 3,
+        creditsEarned: 200,
+        enemiesDestroyed: 18,
+        wavesCleared: 3,
+        flagshipHpPct: 95,
+        shipsLost: 0,
+        isEndless: false,
+        score: 800,
+      },
+      0,
+    );
+    expect(replayPayout).toBe(80);
 
     expect(store.getState().highestUnlockedMission).toBe(2);
     expect(store.getState().missionStars[1]).toBe(3);

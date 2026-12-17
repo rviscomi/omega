@@ -52,6 +52,10 @@ export class OmegaApp {
     hullText: HTMLElement | null;
     crystalsText: HTMLElement | null;
     waveText: HTMLElement | null;
+    slotsText: HTMLElement | null;
+    artilleryPill: HTMLElement | null;
+    artilleryText: HTMLElement | null;
+    scuttleBtn: HTMLButtonElement | null;
     bossWrap: HTMLElement | null;
     bossName: HTMLElement | null;
     bossFill: HTMLElement | null;
@@ -65,6 +69,10 @@ export class OmegaApp {
     hullText: null,
     crystalsText: null,
     waveText: null,
+    slotsText: null,
+    artilleryPill: null,
+    artilleryText: null,
+    scuttleBtn: null,
     bossWrap: null,
     bossName: null,
     bossFill: null,
@@ -414,7 +422,14 @@ export class OmegaApp {
       return `<span class="tier-pip ${i < tier ? 'tier-pip--filled' : ''}"></span>`;
     }).join('');
 
-    const statCells = this.buildStatCells(this.selectedHangarShip, stats);
+    const nextStats =
+      !isMax
+        ? getShipStats(this.selectedHangarShip, {
+            ...save.upgrades,
+            [this.selectedHangarShip]: tier + 1,
+          })
+        : null;
+    const statCells = this.buildStatCells(this.selectedHangarShip, stats, nextStats);
 
     this.root.innerHTML = `
       <section class="operate-screen" aria-label="Fleet Hangar">
@@ -508,29 +523,46 @@ export class OmegaApp {
   private buildStatCells(
     type: UpgradeableShipType,
     stats: ReturnType<typeof getShipStats>,
+    nextStats: ReturnType<typeof getShipStats> | null,
   ): string {
-    const cells: Array<[string, string]> = [['Hull Integrity', `${stats.hp}`]];
+    const fmt = (cur: number | string, next?: number | string, suffix = ''): string => {
+      if (next === undefined || cur === next) return `${cur}${suffix}`;
+      return `${cur}${suffix} <span class="stat-delta">→ ${next}${suffix}</span>`;
+    };
+
+    const cells: Array<[string, string]> = [
+      ['Hull Integrity', fmt(stats.hp, nextStats?.hp)],
+    ];
     if (type === 'flagship') {
-      cells.push(['Orbital Warp Slots', `${stats.warpSlots}`]);
-      cells.push(['Death Blossom Dmg', `${stats.blossomDamage}`]);
+      cells.push(['Orbital Warp Slots', fmt(stats.warpSlots, nextStats?.warpSlots)]);
+      cells.push(['Death Blossom Dmg', fmt(stats.blossomDamage, nextStats?.blossomDamage)]);
     } else if (type === 'mining_carrier') {
-      cells.push(['Active Miners', `${stats.maxCraft}`]);
-      cells.push(['Cargo / Trip', `${stats.harvestAmount}`]);
+      cells.push(['Active Miners', fmt(stats.maxCraft, nextStats?.maxCraft)]);
+      cells.push(['Cargo / Trip', fmt(stats.harvestAmount, nextStats?.harvestAmount)]);
       cells.push(['Warp Cost', `${SHIP_CATALOG[type].crystalCost} CRY`]);
     } else if (type === 'artillery') {
-      cells.push(['Shell Damage', `${stats.craftDamage}`]);
-      cells.push(['Blast Radius', `${stats.splashRadius}m`]);
-      cells.push(['Reload', `${stats.cooldown.toFixed(1)}s`]);
+      cells.push(['Shell Damage', fmt(stats.craftDamage, nextStats?.craftDamage)]);
+      cells.push(['Blast Radius', fmt(stats.splashRadius, nextStats?.splashRadius, 'm')]);
+      cells.push([
+        'Reload',
+        fmt(stats.cooldown.toFixed(1), nextStats?.cooldown.toFixed(1), 's'),
+      ]);
       cells.push(['Warp Cost', `${SHIP_CATALOG[type].crystalCost} CRY`]);
     } else if (type === 'tesla') {
-      cells.push(['Arc Damage', `${stats.craftDamage}`]);
-      cells.push(['Chain Targets', `${stats.maxCraft}`]);
-      cells.push(['Defense Range', `${stats.range}m`]);
+      cells.push(['Arc Damage', fmt(stats.craftDamage, nextStats?.craftDamage)]);
+      cells.push(['Chain Targets', fmt(stats.maxCraft, nextStats?.maxCraft)]);
+      cells.push(['Defense Range', fmt(stats.range, nextStats?.range, 'm')]);
       cells.push(['Warp Cost', `${SHIP_CATALOG[type].crystalCost} CRY`]);
     } else {
-      cells.push(['Squadron Size', `${stats.maxCraft}`]);
-      cells.push(['Craft Damage', `${stats.craftDamage.toFixed(0)}`]);
-      cells.push(['Launch Cycle', `${stats.cooldown.toFixed(1)}s`]);
+      cells.push(['Squadron Size', fmt(stats.maxCraft, nextStats?.maxCraft)]);
+      cells.push([
+        'Craft Damage',
+        fmt(stats.craftDamage.toFixed(0), nextStats?.craftDamage.toFixed(0)),
+      ]);
+      cells.push([
+        'Launch Cycle',
+        fmt(stats.cooldown.toFixed(1), nextStats?.cooldown.toFixed(1), 's'),
+      ]);
       cells.push(['Warp Cost', `${SHIP_CATALOG[type].crystalCost} CRY`]);
     }
 
@@ -560,6 +592,7 @@ export class OmegaApp {
           <button type="button" class="warp-btn" data-warp-type="${type}">
             <span style="color:${meta.accentColor}">${shipIcon(type)}</span>
             <span class="warp-btn__name">${meta.shortName}</span>
+            <span class="warp-btn__tag">${meta.roleTag}</span>
             <span class="warp-btn__cost">${meta.crystalCost}</span>
           </button>
         `;
@@ -585,6 +618,11 @@ export class OmegaApp {
 
             <div class="hud-bar-box">
               <span id="hud-wave" class="mono-num" style="font-size:0.88rem">WAVE 1</span>
+            </div>
+
+            <div id="hud-artillery-pill" class="hud-bar-box hud-artillery-pill" hidden>
+              <span style="color:var(--accent-orange)">${shipIcon('artillery')}</span>
+              <span id="hud-artillery-text" class="mono-num" style="font-size:0.82rem">TAP TO FIRE</span>
             </div>
           </div>
 
@@ -616,13 +654,22 @@ export class OmegaApp {
         <div id="hud-hint" class="hud-hint" hidden></div>
 
         <div class="hud-bottom">
-          <div class="warp-dock" aria-label="Warp Reinforcements">
-            ${warpButtonsHtml}
+          <div class="hud-bottom__left">
+            <div class="warp-dock" aria-label="Warp Reinforcements">
+              <div class="warp-slots-badge" aria-label="Orbital Slots Used">
+                <span class="warp-slots-badge__label">SLOTS</span>
+                <span id="hud-slots-text" class="mono-num">2/4</span>
+              </div>
+              ${warpButtonsHtml}
+            </div>
+            <button type="button" class="btn btn--danger hud-scuttle-btn" id="btn-scuttle-ship" hidden>
+              Scuttle
+            </button>
           </div>
 
           <button type="button" class="blossom-btn" id="btn-death-blossom" disabled>
             ${ICONS.blossom}
-            <span id="hud-blossom-label">Blossom 25%</span>
+            <span id="hud-blossom-label">Blossom 0%</span>
           </button>
         </div>
       </section>
@@ -633,6 +680,10 @@ export class OmegaApp {
       hullText: this.root.querySelector('#hud-hull-text'),
       crystalsText: this.root.querySelector('#hud-crystals'),
       waveText: this.root.querySelector('#hud-wave'),
+      slotsText: this.root.querySelector('#hud-slots-text'),
+      artilleryPill: this.root.querySelector('#hud-artillery-pill'),
+      artilleryText: this.root.querySelector('#hud-artillery-text'),
+      scuttleBtn: this.root.querySelector('#btn-scuttle-ship'),
       bossWrap: this.root.querySelector('#hud-boss-wrap'),
       bossName: this.root.querySelector('#hud-boss-name'),
       bossFill: this.root.querySelector('#hud-boss-fill'),
@@ -662,6 +713,13 @@ export class OmegaApp {
 
     this.hudRefs.blossomBtn?.addEventListener('click', () => {
       this.cb.getSimulation().triggerDeathBlossom();
+    });
+
+    this.hudRefs.scuttleBtn?.addEventListener('click', () => {
+      const s = this.cb.getSimulation();
+      if (s.selectedShipId !== null) {
+        s.scuttleSupportShip(s.selectedShipId);
+      }
     });
 
     this.root.querySelector('#btn-hud-pause')?.addEventListener('click', () => {
@@ -703,6 +761,35 @@ export class OmegaApp {
       this.hudRefs.waveText.textContent = sim.mission.isEndless
         ? `WAVE ${sim.currentWaveIndex + 1}`
         : `WAVE ${sim.currentWaveIndex + 1} / ${sim.totalWaves}`;
+    }
+    if (this.hudRefs.slotsText) {
+      this.hudRefs.slotsText.textContent = `${sim.getUsedSlotCount()}/${sim.slots.length}`;
+    }
+
+    // Artillery ready status pill
+    if (this.hudRefs.artilleryPill && this.hudRefs.artilleryText) {
+      const totalArt = sim.getTotalArtilleryCount();
+      if (totalArt > 0) {
+        const readyArt = sim.getReadyArtilleryCount();
+        this.hudRefs.artilleryPill.hidden = false;
+        this.hudRefs.artilleryPill.classList.toggle('hud-artillery-pill--ready', readyArt > 0);
+        this.hudRefs.artilleryText.textContent =
+          readyArt > 0 ? `ARTILLERY READY (${readyArt})` : 'RELOADING...';
+      } else {
+        this.hudRefs.artilleryPill.hidden = true;
+      }
+    }
+
+    // Selected support ship Scuttle / 50% refund button
+    if (this.hudRefs.scuttleBtn) {
+      const sel = sim.getSelectedSupportShip();
+      if (sel) {
+        const refund = Math.round(SHIP_CATALOG[sel.type].crystalCost * 0.5);
+        this.hudRefs.scuttleBtn.hidden = false;
+        this.hudRefs.scuttleBtn.textContent = `Scuttle ${SHIP_CATALOG[sel.type].shortName} (+${refund})`;
+      } else {
+        this.hudRefs.scuttleBtn.hidden = true;
+      }
     }
 
     // Boss HP bar
@@ -780,8 +867,11 @@ export class OmegaApp {
     // Mission Debrief modal when finished
     if (sim.finished && sim.result && this.debriefShownForSim !== sim) {
       this.debriefShownForSim = sim;
-      this.saveStore.recordBattleResult(sim.result, sim.mission.systemIndex);
-      this.openDebrief(sim.result, sim.mission);
+      const awarded = this.saveStore.recordBattleResult(
+        sim.result,
+        sim.mission.systemIndex,
+      );
+      this.openDebrief({ ...sim.result, creditsEarned: awarded }, sim.mission);
     }
   }
 

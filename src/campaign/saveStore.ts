@@ -30,7 +30,7 @@ const STORAGE_KEY = 'omega_save_v1';
 export function createDefaultSave(): SaveState {
   return {
     version: 1,
-    credits: 120,
+    credits: 80,
     highestUnlockedMission: 1,
     missionStars: {},
     unlockedShips: ['fighter_carrier', 'mining_carrier'],
@@ -126,8 +126,8 @@ export class SaveStore {
     };
   }
 
-  public recordBattleResult(result: BattleResult, systemIndex: 0 | 1 | 2): void {
-    this.state.credits += Math.max(0, result.creditsEarned);
+  public recordBattleResult(result: BattleResult, systemIndex: 0 | 1 | 2): number {
+    let awarded = Math.max(0, result.creditsEarned);
 
     if (result.isEndless) {
       this.state.endlessBestWave[systemIndex] = Math.max(
@@ -140,6 +140,10 @@ export class SaveStore {
       );
     } else if (result.victory) {
       const prevStars = this.state.missionStars[result.missionId] ?? 0;
+      if (prevStars > 0) {
+        // Replay diminishing returns: 40% base payout, or 75% if improving star rating
+        awarded = Math.round(awarded * (result.stars > prevStars ? 0.75 : 0.4));
+      }
       if (result.stars > prevStars) {
         this.state.missionStars[result.missionId] = result.stars as 1 | 2 | 3;
       }
@@ -154,7 +158,9 @@ export class SaveStore {
       }
     }
 
+    this.state.credits += awarded;
     this.save();
+    return awarded;
   }
 
   public purchaseUpgrade(type: UpgradeableShipType): boolean {

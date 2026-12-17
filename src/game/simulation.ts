@@ -75,8 +75,10 @@ export class BattleSimulation {
   public bossBannerTimer = 0;
 
   public selectedWarpShip: SupportShipType | null = null;
+  public selectedShipId: number | null = null;
   public artilleryTargetingMode = false;
   public artilleryReticles: Array<{ x: number; y: number; life: number; maxLife: number; radius: number }> = [];
+  private lastCalloutTime = -1;
 
   public screenShake = 0;
   public chromaticPulse = 0;
@@ -117,7 +119,7 @@ export class BattleSimulation {
       hp: flagStats.hp,
       maxHp: flagStats.hp,
       radius: 44,
-      blossomCharge: isDemoMode ? 55 : 25,
+      blossomCharge: isDemoMode ? 55 : 0,
       blossomActiveTimer: 0,
       hitFlash: 0,
     };
@@ -245,8 +247,8 @@ export class BattleSimulation {
       }
       return [];
     }
-    const targetX = type === 'bomber_carrier' ? 760 : 590;
-    const midY = clamp(sy + (sy < WORLD_HEIGHT * 0.5 ? 30 : -30), 120, WORLD_HEIGHT - 120);
+    const targetX = sx + 135;
+    const midY = clamp(sy + (sy < WORLD_HEIGHT * 0.5 ? 24 : -24), 120, WORLD_HEIGHT - 120);
     return resamplePath([
       { x: sx, y: sy },
       { x: (sx + targetX) * 0.5, y: midY },
@@ -274,7 +276,55 @@ export class BattleSimulation {
     this.crystals -= cost;
     this.spawnSupportShipInSlot(type, targetSlot.index, false);
     this.selectedWarpShip = null;
+    this.selectedShipId = null;
     return true;
+  }
+
+  public scuttleSupportShip(shipId: number): number {
+    const idx = this.supportShips.findIndex((s) => s.id === shipId);
+    if (idx === -1) return 0;
+    const ship = this.supportShips[idx];
+    const refund = Math.round(SHIP_CATALOG[ship.type].crystalCost * 0.5);
+    this.supportShips.splice(idx, 1);
+
+    const slot = this.slots[ship.slotIndex];
+    if (slot) slot.shipId = null;
+
+    // Recall strike craft belonging to this carrier
+    this.strikeCraft = this.strikeCraft.filter((c) => c.carrierId !== ship.id);
+    if (this.selectedShipId === shipId) this.selectedShipId = null;
+
+    this.crystals += refund;
+    this.emitSound('crystal');
+    this.spawnRing(ship.x, ship.y, '#c084fc', 34);
+    this.floatingTexts.push({
+      x: ship.x,
+      y: ship.y - 22,
+      text: `+${refund}`,
+      color: '#d8b4fe',
+      life: 1.0,
+      maxLife: 1.0,
+    });
+    return refund;
+  }
+
+  public getSelectedSupportShip(): SupportShip | null {
+    if (this.selectedShipId === null) return null;
+    return this.supportShips.find((s) => s.id === this.selectedShipId) ?? null;
+  }
+
+  public getUsedSlotCount(): number {
+    return this.slots.filter((s) => s.shipId !== null).length;
+  }
+
+  public getReadyArtilleryCount(): number {
+    return this.supportShips.filter(
+      (s) => s.type === 'artillery' && s.warpProgress >= 1 && s.cooldown <= 0,
+    ).length;
+  }
+
+  public getTotalArtilleryCount(): number {
+    return this.supportShips.filter((s) => s.type === 'artillery').length;
   }
 
   public triggerDeathBlossom(): boolean {
@@ -451,6 +501,7 @@ export class BattleSimulation {
     // 3. Check if pointer grabbed a Carrier (or its flight path endpoint)
     const carrier = this.findDraggableCarrierNear(worldPos);
     if (carrier) {
+      this.selectedShipId = carrier.id;
       this.draftPaths.set(pointerId, {
         pointerId,
         carrierId: carrier.id,
@@ -460,17 +511,34 @@ export class BattleSimulation {
       return;
     }
 
-    // 4. Tap Tesla Cruiser for EMP Burst
+    // 4. Tap Tesla Cruiser for EMP Burst (or select it)
     const tesla = this.supportShips.find(
       (s) =>
         s.type === 'tesla' &&
         s.warpProgress >= 1 &&
         dist(s, worldPos) <= s.radius + 18,
     );
-    if (tesla && tesla.specialCooldown <= 0) {
-      this.triggerTeslaBurst(tesla);
+    if (tesla) {
+      this.selectedShipId = tesla.id;
+      if (tesla.specialCooldown <= 0) {
+        this.triggerTeslaBurst(tesla);
+      }
       return;
     }
+
+    // 4b. Tap Artillery Gunship directly to select it (for Scuttle/inspection)
+    const tappedArtillery = this.supportShips.find(
+      (s) =>
+        s.type === 'artillery' &&
+        s.warpProgress >= 1 &&
+        dist(s, worldPos) <= s.radius + 16,
+    );
+    if (tappedArtillery) {
+      this.selectedShipId = tappedArtillery.id;
+      return;
+    }
+
+    this.selectedShipId = null;
 
     // 5. Tap anywhere else to fire ready Artillery Gunship
     if (this.hasReadyArtillery()) {
@@ -750,8 +818,8 @@ export class BattleSimulation {
       this.flagship.blossomActiveTimer = Math.max(0, this.flagship.blossomActiveTimer - dt);
     }
 
-    // Passive Death Blossom trickle charge
-    this.flagship.blossomCharge = Math.min(100, this.flagship.blossomCharge + dt * 2.1);
+    // Very light passive Death Blossom trickle; primary charge comes from active kills
+    this.flagship.blossomCharge = Math.min(100, this.flagship.blossomCharge + dt * 0.35);
 
     // Demo AI for live title-screen skirmish
     if (this.isDemoMode) {
@@ -1515,6 +1583,35 @@ export class BattleSimulation {
     enemy.hp -= rawDamage * mult;
     enemy.hitFlash = 0.1;
 
+    // Throttled armor-resistance / counter-crit micro-callouts so rock-paper-scissors is self-teaching
+    if (
+      weapon !== 'death_blossom' &&
+      this.time - this.lastCalloutTime >= 0.38 &&
+      this.floatingTexts.length < 12
+    ) {
+      if (mult <= 0.45) {
+        this.lastCalloutTime = this.time;
+        this.floatingTexts.push({
+          x: enemy.x,
+          y: enemy.y - enemy.radius - 10,
+          text: 'RESIST',
+          color: '#94a3b8',
+          life: 0.65,
+          maxLife: 0.65,
+        });
+      } else if (mult >= 1.8) {
+        this.lastCalloutTime = this.time;
+        this.floatingTexts.push({
+          x: enemy.x,
+          y: enemy.y - enemy.radius - 10,
+          text: 'CRIT',
+          color: '#facc15',
+          life: 0.65,
+          maxLife: 0.65,
+        });
+      }
+    }
+
     if (enemy.hp <= 0) {
       const idx = this.enemies.findIndex((e) => e.id === enemy.id);
       if (idx === -1) return;
@@ -1526,7 +1623,7 @@ export class BattleSimulation {
       if (weapon !== 'death_blossom') {
         this.flagship.blossomCharge = Math.min(
           100,
-          this.flagship.blossomCharge + (enemy.isBoss ? 35 : enemy.armor === 'heavy' ? 10 : 3.2),
+          this.flagship.blossomCharge + (enemy.isBoss ? 22 : enemy.armor === 'heavy' ? 6 : 2.2),
         );
       }
 
