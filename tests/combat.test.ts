@@ -53,4 +53,29 @@ describe('combat simulation & balance', () => {
     expect(sim.artilleryReticles.length).toBe(1);
     expect(sim.projectiles.some((p) => p.kind === 'artillery_shell')).toBe(true);
   });
+
+  it('redirects downrange fighters toward the new destination instead of backtracking to the carrier', () => {
+    const mission = CAMPAIGN_MISSIONS[0];
+    const sim = new BattleSimulation(mission, DEFAULT_UPGRADES);
+    const carrier = sim.supportShips.find((s) => s.type === 'fighter_carrier')!;
+
+    // Advance until fighters launch and fly downrange
+    for (let i = 0; i < 180; i++) sim.update(1 / 60);
+    const fighter = sim.strikeCraft.find((c) => c.carrierId === carrier.id)!;
+    expect(fighter).toBeDefined();
+
+    // Place fighter well downrange near the old destination
+    fighter.x = 700;
+    fighter.y = 200;
+
+    // Redraw flight path from carrier toward a new lower-right destination
+    sim.handlePointerDown(1, { x: carrier.x, y: carrier.y });
+    sim.handlePointerMove(1, { x: 520, y: 400 });
+    sim.handlePointerUp(1, { x: 820, y: 540 });
+
+    const targetWp = fighter.path[fighter.pathIndex];
+    // Next waypoint must be far downrange toward the new destination, not back near the carrier
+    expect(fighter.pathIndex).toBeGreaterThan(Math.floor(fighter.path.length / 2));
+    expect(targetWp.x).toBeGreaterThan(carrier.x + 250);
+  });
 });

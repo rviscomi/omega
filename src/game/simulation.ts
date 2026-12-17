@@ -500,11 +500,22 @@ export class BattleSimulation {
       const resampled = resamplePath(draft.points, 22, 56);
       if (resampled.length >= 2) {
         carrier.flightPath = resampled;
-        // Redirect existing craft from this carrier onto the fresh path
+        // Redirect existing craft onto the nearest forward waypoint of the new path
+        // so downrange fighters cut directly toward the new destination instead of
+        // backtracking to the carrier.
         for (const craft of this.strikeCraft) {
           if (craft.carrierId === carrier.id && craft.state !== 'return') {
             craft.path = resampled;
-            craft.pathIndex = Math.min(1, resampled.length - 1);
+            let bestIdx = resampled.length - 1;
+            let bestD2 = Infinity;
+            for (let i = 1; i < resampled.length; i++) {
+              const d2 = distSq(craft, resampled[i]);
+              if (d2 < bestD2) {
+                bestD2 = d2;
+                bestIdx = i;
+              }
+            }
+            craft.pathIndex = Math.min(bestIdx + 1, resampled.length - 1);
             if (craft.type === 'miner') {
               craft.state = 'mine_to';
             } else {
