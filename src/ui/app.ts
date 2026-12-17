@@ -1,6 +1,7 @@
 import { SynthAudio } from '../audio/synthAudio';
 import {
   CAMPAIGN_MISSIONS,
+  SCENARIO_META,
   STAR_SYSTEMS,
   createEndlessMission,
 } from '../campaign/missions';
@@ -236,6 +237,9 @@ export class OmegaApp {
         const starsMarkup = [1, 2, 3]
           .map((n) => (n <= stars ? ICONS.starFilled : ICONS.starEmpty))
           .join('');
+        const scenarioTag = m.isBossMission
+          ? 'BOSS'
+          : SCENARIO_META[m.scenario].short;
         return `
           <button
             type="button"
@@ -245,10 +249,13 @@ export class OmegaApp {
           >
             <span class="mission-node__head">
               <span class="mono-num">${m.code}</span>
-              ${!unlocked ? ICONS.lock : m.isBossMission ? ICONS.skull : ''}
+              <span class="scenario-chip ${m.isBossMission ? 'scenario-chip--boss' : ''}">${scenarioTag}</span>
             </span>
             <span class="mission-node__name">${m.name}</span>
-            <span class="mission-node__stars" aria-label="${stars} of 3 stars">${starsMarkup}</span>
+            <span class="mission-node__foot">
+              <span class="mission-node__stars" aria-label="${stars} of 3 stars">${starsMarkup}</span>
+              ${!unlocked ? ICONS.lock : ''}
+            </span>
           </button>
         `;
       })
@@ -311,6 +318,10 @@ export class OmegaApp {
             <p class="briefing-copy">${activeMission.briefing}</p>
 
             <div class="briefing-meta">
+              <div class="briefing-meta__item">
+                <span class="briefing-meta__label">Scenario</span>
+                <span class="briefing-meta__val">${activeMission.isBossMission ? 'Boss Encounter' : SCENARIO_META[activeMission.scenario].label}</span>
+              </div>
               <div class="briefing-meta__item">
                 <span class="briefing-meta__label">Waves</span>
                 <span class="briefing-meta__val mono-num">${activeMission.waves.length}</span>
@@ -619,6 +630,12 @@ export class OmegaApp {
             <div class="hud-bar-box">
               <span id="hud-wave" class="mono-num" style="font-size:0.88rem">WAVE 1</span>
             </div>
+
+            ${
+              sim.mission.scenario !== 'standard'
+                ? `<div class="hud-bar-box hud-scenario-pill">${SCENARIO_META[sim.mission.scenario].label}</div>`
+                : ''
+            }
 
             <div id="hud-artillery-pill" class="hud-bar-box hud-artillery-pill" hidden>
               <span style="color:var(--accent-orange)">${shipIcon('artillery')}</span>

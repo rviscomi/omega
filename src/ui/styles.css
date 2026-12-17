@@ -502,7 +502,41 @@ body {
 .mission-node__stars {
   display: inline-flex;
   gap: 0.15rem;
+}
+
+.mission-node__foot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-top: auto;
+}
+
+.scenario-chip {
+  padding: 0.1rem 0.42rem;
+  border-radius: 4px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-void);
+  color: var(--accent-cyan);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.scenario-chip--boss {
+  border-color: color-mix(in oklab, var(--accent-crimson), transparent 35%);
+  color: #fda4af;
+}
+
+.hud-scenario-pill {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  border-color: color-mix(in oklab, var(--accent-cyan), transparent 55%);
 }
 
 .starmap-briefing {

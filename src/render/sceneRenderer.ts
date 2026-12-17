@@ -99,9 +99,14 @@ export class SceneRenderer {
     ctx.scale(transform.scale, transform.scale);
 
     this.drawStarfield(ctx, sim.time, reducedMotion);
+    this.drawSystemLandmark(ctx, sim, reducedMotion);
+    this.drawIonFront(ctx, sim);
     this.drawDefensePerimeter(ctx, sim);
     this.drawOrbitalSlots(ctx, sim);
     this.drawAsteroids(ctx, sim);
+    this.drawRelay(ctx, sim);
+    this.drawHiveSpires(ctx, sim);
+    this.drawRogueMeteors(ctx, sim);
     this.drawFlightPaths(ctx, sim);
     this.drawArtilleryReticles(ctx, sim);
 
@@ -240,6 +245,210 @@ export class SceneRenderer {
       const x = ((s.x - time * drift) % WORLD_WIDTH + WORLD_WIDTH) % WORLD_WIDTH;
       ctx.fillStyle = `rgba(218, 232, 255, ${s.alpha})`;
       ctx.fillRect(x, s.y, s.size, s.size);
+    }
+  }
+
+  private drawSystemLandmark(
+    ctx: CanvasRenderingContext2D,
+    sim: BattleSimulation,
+    reducedMotion: boolean,
+  ): void {
+    const sys = sim.mission.systemIndex;
+    ctx.save();
+    if (sys === 0) {
+      // Sol Remnant: faint blue-steel shattered planetary curve on left edge + debris ring arc
+      const grad = ctx.createRadialGradient(-260, WORLD_HEIGHT * 0.5, 220, -260, WORLD_HEIGHT * 0.5, 470);
+      grad.addColorStop(0, 'rgba(30, 64, 118, 0.28)');
+      grad.addColorStop(0.75, 'rgba(56, 217, 245, 0.14)');
+      grad.addColorStop(1, 'rgba(7, 11, 20, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(-260, WORLD_HEIGHT * 0.5, 470, -Math.PI * 0.4, Math.PI * 0.4);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(220, WORLD_HEIGHT * 0.5, 520, 310, -0.12, -0.7, 0.7);
+      ctx.stroke();
+    } else if (sys === 1) {
+      // Proxima Drift: distant binary amber-violet sun + subtle mining belt lane guides
+      const sun = ctx.createRadialGradient(1040, 120, 8, 1040, 120, 180);
+      sun.addColorStop(0, 'rgba(250, 204, 21, 0.25)');
+      sun.addColorStop(0.45, 'rgba(192, 132, 252, 0.14)');
+      sun.addColorStop(1, 'rgba(7, 11, 20, 0)');
+      ctx.fillStyle = sun;
+      ctx.beginPath();
+      ctx.arc(1040, 120, 180, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.08)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([14, 14]);
+      ctx.beginPath();
+      ctx.moveTo(380, 235);
+      ctx.lineTo(960, 235);
+      ctx.moveTo(380, WORLD_HEIGHT - 235);
+      ctx.lineTo(960, WORLD_HEIGHT - 235);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      // Obsidian Maw: swirling crimson singularity accretion vortex on the right horizon
+      const cx = 1230;
+      const cy = WORLD_HEIGHT * 0.5;
+      const rot = reducedMotion ? 0 : sim.time * 0.18;
+
+      const acc = ctx.createRadialGradient(cx, cy, 38, cx, cy, 340);
+      acc.addColorStop(0, 'rgba(4, 2, 10, 0.95)');
+      acc.addColorStop(0.24, 'rgba(244, 63, 94, 0.34)');
+      acc.addColorStop(0.55, 'rgba(168, 85, 247, 0.14)');
+      acc.addColorStop(1, 'rgba(7, 11, 20, 0)');
+      ctx.fillStyle = acc;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 340, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.22)';
+      ctx.lineWidth = 1.6;
+      for (let r = 0; r < 3; r++) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 115 + r * 55, rot + r * 1.1, rot + r * 1.1 + 2.2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  private drawIonFront(ctx: CanvasRenderingContext2D, sim: BattleSimulation): void {
+    const f = sim.ionFront;
+    if (!f || !f.active) return;
+    ctx.save();
+    const grad = ctx.createLinearGradient(f.x, 0, f.x + f.width, 0);
+    grad.addColorStop(0, 'rgba(56, 217, 245, 0)');
+    grad.addColorStop(0.3, 'rgba(56, 217, 245, 0.14)');
+    grad.addColorStop(0.5, 'rgba(192, 132, 252, 0.22)');
+    grad.addColorStop(0.7, 'rgba(56, 217, 245, 0.14)');
+    grad.addColorStop(1, 'rgba(56, 217, 245, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(f.x, 0, f.width, WORLD_HEIGHT);
+
+    // Subtle crackling edge filament
+    ctx.strokeStyle = 'rgba(56, 217, 245, 0.45)';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([8, 12]);
+    ctx.lineDashOffset = -sim.time * 90;
+    ctx.beginPath();
+    ctx.moveTo(f.x + f.width * 0.5, 0);
+    ctx.lineTo(f.x + f.width * 0.5, WORLD_HEIGHT);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  private drawRelay(ctx: CanvasRenderingContext2D, sim: BattleSimulation): void {
+    const r = sim.relay;
+    if (!r || !r.alive) return;
+    ctx.save();
+    ctx.translate(r.x, r.y);
+
+    // Sensor pulse ring
+    ctx.strokeStyle = 'rgba(56, 217, 245, 0.25)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, r.radius + 14 + Math.sin(sim.time * 4) * 4, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Octagonal Orbital Relay hull
+    ctx.fillStyle = r.hitFlash > 0 ? '#ffffff' : '#16243d';
+    ctx.strokeStyle = '#38d9f5';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + sim.time * 0.2;
+      const px = Math.cos(a) * r.radius;
+      const py = Math.sin(a) * r.radius;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner crystal beacon
+    ctx.fillStyle = '#38d9f5';
+    ctx.beginPath();
+    ctx.arc(0, 0, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+    this.drawHealthArc(ctx, r.x, r.y, r.radius + 7, r.hp / r.maxHp, '#38d9f5');
+    ctx.fillStyle = 'rgba(56, 217, 245, 0.9)';
+    ctx.font = '600 10px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('RELAY', r.x, r.y + r.radius + 16);
+  }
+
+  private drawHiveSpires(ctx: CanvasRenderingContext2D, sim: BattleSimulation): void {
+    for (const s of sim.spires) {
+      ctx.save();
+      ctx.translate(s.x, s.y);
+
+      const pulse = 0.7 + Math.sin(sim.time * 6 + s.id) * 0.3;
+      ctx.fillStyle = s.hitFlash > 0 ? '#ffffff' : '#3b071b';
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const rad = i % 2 === 0 ? s.radius : s.radius * 0.62;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(251, 113, 133, ${pulse})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      this.drawEnemyHpBar(ctx, s.x, s.y - s.radius - 10, 62, s.hp / s.maxHp);
+      ctx.fillStyle = '#fda4af';
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('SPIRE', s.x, s.y + s.radius + 15);
+    }
+  }
+
+  private drawRogueMeteors(ctx: CanvasRenderingContext2D, sim: BattleSimulation): void {
+    for (const m of sim.meteors) {
+      ctx.save();
+      // Faint fiery atmospheric streak opposite velocity
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.35)';
+      ctx.lineWidth = m.radius * 0.65;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(m.x, m.y);
+      ctx.lineTo(m.x - m.vx * 0.38, m.y - m.vy * 0.38);
+      ctx.stroke();
+
+      ctx.translate(m.x, m.y);
+      ctx.rotate(m.rotation);
+      ctx.fillStyle = '#2b1d26';
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      m.vertices.forEach((v, idx) => {
+        if (idx === 0) ctx.moveTo(v.x, v.y);
+        else ctx.lineTo(v.x, v.y);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
   }
 

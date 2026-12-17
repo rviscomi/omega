@@ -1,4 +1,32 @@
-import { MissionDef, SupportShipType, WaveDef } from '../game/types';
+import { MissionDef, MissionScenario, SupportShipType, WaveDef } from '../game/types';
+
+export const SCENARIO_META: Record<MissionScenario, { label: string; short: string; tip: string }> = {
+  standard: {
+    label: 'Perimeter Defense',
+    short: 'DEFENSE',
+    tip: 'Hold the orbital perimeter against incoming Hive waves.',
+  },
+  relay_defense: {
+    label: 'Relay Defense',
+    short: 'RELAY',
+    tip: 'Protect the forward Orbital Relay for +6 bonus crystals every 5s.',
+  },
+  meteor_storm: {
+    label: 'Meteor Storm',
+    short: 'METEORS',
+    tip: 'Rogue meteors damage craft on impact—shatter them with Artillery or Bombers for crystals.',
+  },
+  ion_storm: {
+    label: 'Ion Storm',
+    short: 'ION STORM',
+    tip: 'Sweeping ion fronts slow craft inside while doubling Death Blossom charge.',
+  },
+  hive_spires: {
+    label: 'Hive Spires',
+    short: 'SPIRES',
+    tip: 'Destroy the armored Hive Bio-Spires on the right flank to stop endless reinforcements.',
+  },
+};
 
 export interface StarSystemInfo {
   index: 0 | 1 | 2;
@@ -40,6 +68,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     missionInSystem: 1,
     code: 'SOL-01',
     name: 'First Contact',
+    scenario: 'standard',
     briefing:
       'Earth is gone. Drag from your Starfighter Carrier to draw intercept paths and protect the Flagship from Hive scout swarms.',
     startingCrystals: 45,
@@ -65,9 +94,10 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     systemIndex: 0,
     missionInSystem: 2,
     code: 'SOL-02',
-    name: 'Crystal Harvest',
+    name: 'Crystal Relay',
+    scenario: 'relay_defense',
     briefing:
-      'Harvest crystal asteroids with your Mining Carrier and warp in an Artillery Gunship to shatter dense swarms.',
+      'RELAY DEFENSE: Defend the forward Orbital Relay to stream bonus crystals while mining asteroids. Unlock the Artillery Gunship.',
     startingCrystals: 60,
     startingShips: ['fighter_carrier', 'mining_carrier'],
     asteroidCount: 4,
@@ -92,9 +122,10 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     systemIndex: 0,
     missionInSystem: 3,
     code: 'SOL-03',
-    name: 'Corrosive Skies',
+    name: 'Meteor Gauntlet',
+    scenario: 'meteor_storm',
     briefing:
-      'Acid Bombers bypass frontlines to melt your carriers. Tap anywhere to shell clusters with Artillery and unlock Interceptors.',
+      'METEOR STORM: Rogue meteors streak across Sol while Acid Bombers dive on your carriers. Shatter meteors with Artillery for bonus crystals.',
     startingCrystals: 65,
     startingShips: ['fighter_carrier', 'artillery'],
     asteroidCount: 4,
@@ -122,9 +153,10 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     systemIndex: 0,
     missionInSystem: 4,
     code: 'SOL-04',
-    name: 'Air Superiority',
+    name: 'Ion Corridor',
+    scenario: 'ion_storm',
     briefing:
-      'Deploy Interceptor Carriers to shred enemy Acid Bombers and Stalkers before they reach your orbital ring.',
+      'ION STORM: Sweeping ion fronts slow craft in mid-space while doubling Death Blossom charge. Use Interceptors to shred Acid Bombers.',
     startingCrystals: 70,
     startingShips: ['interceptor_carrier', 'mining_carrier'],
     asteroidCount: 4,
@@ -151,9 +183,10 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     systemIndex: 0,
     missionInSystem: 5,
     code: 'SOL-05',
-    name: 'Heavy Vanguard',
+    name: 'Spire Vanguard',
+    scenario: 'hive_spires',
     briefing:
-      'Armored Brood Carriers have entered Sol. Hold the line and unlock Heavy Bombers to crack their chitin.',
+      'HIVE SPIRES: An armored Hive Bio-Spire has anchored on the right flank and keeps spawning swarmers. Destroy it and unlock Heavy Bombers.',
     startingCrystals: 80,
     startingShips: ['fighter_carrier', 'interceptor_carrier'],
     asteroidCount: 4,
@@ -182,6 +215,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     missionInSystem: 6,
     code: 'SOL-06',
     name: 'Hive Overlord',
+    scenario: 'standard',
     briefing:
       'BOSS ENCOUNTER: The Sol Sector Hive Overlord is advancing. Focus Heavy Bombers on its hull and clear brood surges with Death Blossom.',
     startingCrystals: 100,
@@ -214,8 +248,9 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     missionInSystem: 1,
     code: 'PRX-01',
     name: 'Broken Belt',
+    scenario: 'meteor_storm',
     briefing:
-      'Welcome to Proxima Drift. Rich crystal fields fuel rapid fleet expansion—watch for Stalker Destroyers flanking from the edges.',
+      'METEOR STORM: Proxima’s shattered mining belt rains rogue debris while Stalker Destroyers flank from the edges.',
     startingCrystals: 80,
     startingShips: ['mining_carrier', 'interceptor_carrier'],
     asteroidCount: 5,
@@ -242,9 +277,10 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     systemIndex: 1,
     missionInSystem: 2,
     code: 'PRX-02',
-    name: 'Crimson Siege',
+    name: 'Crimson Spires',
+    scenario: 'hive_spires',
     briefing:
-      'First sighting of Crimson Dreadnoughts. Route Heavy Bombers directly onto their armored carapace while Interceptors guard your flank.',
+      'HIVE SPIRES: Twin Hive Bio-Spires and Crimson Dreadnoughts lock down Proxima. Route Heavy Bombers directly onto the spires.',
     startingCrystals: 95,
     startingShips: ['bomber_carrier', 'interceptor_carrier'],
     asteroidCount: 4,
@@ -271,9 +307,10 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     systemIndex: 1,
     missionInSystem: 3,
     code: 'PRX-03',
-    name: 'Arc Defense',
+    name: 'Relay Siege',
+    scenario: 'relay_defense',
     briefing:
-      'Overwhelming enemy projectile barrages ahead. Clear this sector to unlock the Tesla Defense Cruiser for automated point-defense.',
+      'RELAY DEFENSE: Hold the Proxima mining relay under relentless Acid Bomber waves to unlock the Tesla Defense Cruiser.',
     startingCrystals: 100,
     startingShips: ['fighter_carrier', 'artillery'],
     asteroidCount: 4,
@@ -301,9 +338,10 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     systemIndex: 1,
     missionInSystem: 4,
     code: 'PRX-04',
-    name: 'Lightning Wall',
+    name: 'Ion Tempest',
+    scenario: 'ion_storm',
     briefing:
-      'Test your new Tesla Cruiser against dense pincer assaults. Tap the Tesla Cruiser when charged to unleash an EMP shockwave.',
+      'ION STORM: High-energy ion fronts supercharge your Flagship’s Death Blossom while your new Tesla Cruiser zaps incoming fire.',
     startingCrystals: 105,
     startingShips: ['tesla', 'bomber_carrier'],
     asteroidCount: 4,
@@ -330,9 +368,10 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     systemIndex: 1,
     missionInSystem: 5,
     code: 'PRX-05',
-    name: 'Brood Armada',
+    name: 'Brood Spires',
+    scenario: 'hive_spires',
     briefing:
-      'Multiple Brood Carriers are flooding the sector. Combine Artillery barrages with Bomber strikes before swarms overwhelm the perimeter.',
+      'HIVE SPIRES: Brood Carriers and twin Bio-Spires flood the belt. Push forward with Bombers and Artillery to crush the nests.',
     startingCrystals: 115,
     startingShips: ['bomber_carrier', 'artillery', 'mining_carrier'],
     asteroidCount: 5,
@@ -360,6 +399,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     missionInSystem: 6,
     code: 'PRX-06',
     name: 'Leviathan Dreadnought',
+    scenario: 'standard',
     briefing:
       'BOSS ENCOUNTER: The Leviathan Dreadnought carries a sweeping thermal lance. Deploy Bombers, Tesla defense, and Death Blossom.',
     startingCrystals: 130,
@@ -392,8 +432,9 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     missionInSystem: 1,
     code: 'OBS-01',
     name: 'Event Horizon',
+    scenario: 'ion_storm',
     briefing:
-      'Entering the Obsidian Maw. Obsidian Big Berthas carry ultra-dense carapace—upgraded Heavy Bombers are mandatory.',
+      'ION STORM: Entering the Obsidian Maw’s accretion belt. Ion fronts sweep the arena as Obsidian Big Berthas advance.',
     startingCrystals: 120,
     startingShips: ['bomber_carrier', 'tesla', 'mining_carrier'],
     asteroidCount: 5,
@@ -420,9 +461,10 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     systemIndex: 2,
     missionInSystem: 2,
     code: 'OBS-02',
-    name: 'Pincer Storm',
+    name: 'Debris Vortex',
+    scenario: 'meteor_storm',
     briefing:
-      'Relentless multi-angle flanking from Stalkers and Acid Bombers. Keep Interceptors patrolling high and low corridors.',
+      'METEOR STORM: Singularity debris tears across the Maw alongside multi-angle Stalker and Acid Bomber pincers.',
     startingCrystals: 125,
     startingShips: ['interceptor_carrier', 'tesla', 'artillery'],
     asteroidCount: 4,
@@ -449,9 +491,10 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     systemIndex: 2,
     missionInSystem: 3,
     code: 'OBS-03',
-    name: 'Iron Gauntlet',
+    name: 'Obsidian Relay',
+    scenario: 'relay_defense',
     briefing:
-      'Wave after wave of armored capital ships. Prioritize mining early so you can fill every orbital warp slot.',
+      'RELAY DEFENSE: Protect our forward listening relay deep inside the Maw while capital waves close in.',
     startingCrystals: 130,
     startingShips: ['bomber_carrier', 'mining_carrier', 'tesla'],
     asteroidCount: 5,
@@ -478,9 +521,10 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     systemIndex: 2,
     missionInSystem: 4,
     code: 'OBS-04',
-    name: 'Queen’s Guard',
+    name: 'Queen’s Spires',
+    scenario: 'hive_spires',
     briefing:
-      'Elite Hive escorts guard the approach to the Queen’s nest. Every ship class in your fleet will be tested.',
+      'HIVE SPIRES: Twin armored Spires guard the approach to the Hive Queen’s nest. Shatter them with upgraded Bombers.',
     startingCrystals: 140,
     startingShips: ['fighter_carrier', 'bomber_carrier', 'tesla'],
     asteroidCount: 4,
@@ -508,9 +552,10 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     systemIndex: 2,
     missionInSystem: 5,
     code: 'OBS-05',
-    name: 'Threshold of the Maw',
+    name: 'Maw Tempest',
+    scenario: 'ion_storm',
     briefing:
-      'The final barrier before the Hive Queen. Survive four escalating waves of Obsidian Dreadnoughts and elite brood swarms.',
+      'ION STORM: Violent singularity ion fronts rage across four escalating waves of Obsidian Dreadnoughts and elite brood swarms.',
     startingCrystals: 145,
     startingShips: ['bomber_carrier', 'interceptor_carrier', 'tesla'],
     asteroidCount: 5,
@@ -542,6 +587,7 @@ export const CAMPAIGN_MISSIONS: MissionDef[] = [
     missionInSystem: 6,
     code: 'OBS-06',
     name: 'The Hive Queen',
+    scenario: 'standard',
     briefing:
       'FINAL BOSS: Destroy the Hive Queen to avenge Earth. Intercept her plasma barrages with Tesla cruisers, hammer her core with Bombers, and unleash Death Blossom.',
     startingCrystals: 165,
@@ -583,6 +629,7 @@ export function createEndlessMission(systemIndex: 0 | 1 | 2): MissionDef {
     missionInSystem: 7,
     code: `END-${systemIndex + 1}`,
     name: `${sys.name} — Endless Survival`,
+    scenario: systemIndex === 0 ? 'standard' : systemIndex === 1 ? 'meteor_storm' : 'ion_storm',
     briefing: `Hold the orbital line in ${sys.name} against infinite escalating Hive waves. Bosses arrive every 6th wave.`,
     startingCrystals: 150 + systemIndex * 45,
     startingShips,
@@ -602,6 +649,7 @@ export function createTitleDemoMission(): MissionDef {
     missionInSystem: 0,
     code: 'DEMO',
     name: 'Orbital Skirmish',
+    scenario: 'standard',
     briefing: '',
     startingCrystals: 200,
     startingShips: ['fighter_carrier', 'interceptor_carrier', 'bomber_carrier', 'artillery'],

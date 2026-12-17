@@ -110,4 +110,30 @@ describe('combat simulation & balance', () => {
     expect(fighter.pathDir).toBe(-1);
     expect(fighter.pathIndex).toBe(lastIdx - 1);
   });
+
+  it('activates distinct mission scenarios (Relay, Meteor Storm, Ion Storm, Hive Spires)', () => {
+    // SOL-02: Relay Defense
+    const relaySim = new BattleSimulation(CAMPAIGN_MISSIONS[1], DEFAULT_UPGRADES);
+    expect(relaySim.relay).not.toBeNull();
+    const startCry = relaySim.crystals;
+    for (let i = 0; i < 310; i++) relaySim.update(1 / 60); // > 5s
+    expect(relaySim.crystals).toBeGreaterThanOrEqual(startCry + 6);
+
+    // SOL-03: Meteor Storm
+    const meteorSim = new BattleSimulation(CAMPAIGN_MISSIONS[2], DEFAULT_UPGRADES);
+    for (let i = 0; i < 200; i++) meteorSim.update(1 / 60);
+    expect(meteorSim.meteors.length).toBeGreaterThan(0);
+
+    // SOL-04: Ion Storm
+    const ionSim = new BattleSimulation(CAMPAIGN_MISSIONS[3], DEFAULT_UPGRADES);
+    expect(ionSim.ionFront).not.toBeNull();
+    for (let i = 0; i < 240; i++) ionSim.update(1 / 60);
+    expect(ionSim.ionFront?.active).toBe(true);
+
+    // SOL-05: Hive Spires
+    const spireSim = new BattleSimulation(CAMPAIGN_MISSIONS[4], DEFAULT_UPGRADES);
+    expect(spireSim.spires.length).toBe(1);
+    spireSim.damageSpire(spireSim.spires[0], 9999, 'bomber_torpedo');
+    expect(spireSim.spires.length).toBe(0);
+  });
 });

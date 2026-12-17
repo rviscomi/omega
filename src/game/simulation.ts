@@ -20,6 +20,7 @@ import {
 import { updateBossBehavior } from './bosses';
 import {
   ActiveDraftPath,
+  AlliedRelay,
   Asteroid,
   BattleResult,
   BattleStats,
@@ -28,10 +29,13 @@ import {
   EnemyType,
   Flagship,
   FloatingText,
+  HiveSpire,
+  IonFront,
   MissionDef,
   OrbitalSlot,
   Particle,
   Projectile,
+  RogueMeteor,
   ShockwaveEvent,
   SoundKind,
   StrikeCraft,
@@ -58,6 +62,10 @@ export class BattleSimulation {
   public strikeCraft: StrikeCraft[] = [];
   public enemies: EnemyShip[] = [];
   public asteroids: Asteroid[] = [];
+  public relay: AlliedRelay | null = null;
+  public meteors: RogueMeteor[] = [];
+  public ionFront: IonFront | null = null;
+  public spires: HiveSpire[] = [];
   public projectiles: Projectile[] = [];
   public beams: BeamEffect[] = [];
   public particles: Particle[] = [];
@@ -100,6 +108,7 @@ export class BattleSimulation {
   private pendingSpawns: PendingSpawn[] = [];
   private endlessWaveNumber = 0;
   private demoTimer = 0;
+  private meteorSpawnTimer = 2.5;
 
   constructor(
     mission: MissionDef,
@@ -126,6 +135,7 @@ export class BattleSimulation {
 
     this.initOrbitalSlots(flagStats.warpSlots);
     this.initAsteroids(mission.asteroidCount, mission.asteroidRichness);
+    this.initScenarioEntities();
 
     // Spawn starting fleet ships (already warped in)
     for (let i = 0; i < mission.startingShips.length && i < this.slots.length; i++) {
@@ -156,14 +166,69 @@ export class BattleSimulation {
     }
   }
 
+  private initScenarioEntities(): void {
+    const sys = this.mission.systemIndex;
+    if (this.mission.scenario === 'relay_defense') {
+      const hp = 420 + sys * 130;
+      this.relay = {
+        x: 540,
+        y: WORLD_HEIGHT * 0.5,
+        hp,
+        maxHp: hp,
+        radius: 30,
+        incomeTimer: 5.0,
+        hitFlash: 0,
+        alive: true,
+      };
+    } else if (this.mission.scenario === 'ion_storm') {
+      this.ionFront = {
+        x: WORLD_WIDTH + 120,
+        width: 190,
+        speed: 78,
+        active: false,
+        cooldown: 3.5,
+      };
+    } else if (this.mission.scenario === 'hive_spires') {
+      const count = sys === 0 ? 1 : 2;
+      const ys = count === 1 ? [WORLD_HEIGHT * 0.5] : [215, WORLD_HEIGHT - 215];
+      const hp = 520 + sys * 240;
+      for (const y of ys) {
+        this.spires.push({
+          id: this.nextId++,
+          x: 1030,
+          y,
+          hp,
+          maxHp: hp,
+          radius: 34,
+          spawnTimer: 4.5,
+          spawnType: sys >= 2 ? 'acid_bomber' : 'swarmer',
+          hitFlash: 0,
+        });
+      }
+    }
+  }
+
   private initAsteroids(count: number, richness: number): void {
     this.asteroids = [];
+    const sys = this.mission.systemIndex;
     for (let i = 0; i < count; i++) {
       let x = randRange(410, 880);
       let y = randRange(110, WORLD_HEIGHT - 110);
       for (let attempt = 0; attempt < 24; attempt++) {
-        const cx = randRange(410, 880);
-        const cy = randRange(110, WORLD_HEIGHT - 110);
+        let cx: number;
+        let cy: number;
+        if (sys === 1) {
+          // Proxima Drift: structured upper & lower mining belt lanes
+          cx = randRange(430, 860);
+          cy = i % 2 === 0 ? randRange(95, 225) : randRange(WORLD_HEIGHT - 225, WORLD_HEIGHT - 95);
+        } else if (sys === 2) {
+          // Obsidian Maw: crescent arc away from right singularity
+          cx = randRange(420, 740);
+          cy = randRange(125, WORLD_HEIGHT - 125);
+        } else {
+          cx = randRange(410, 880);
+          cy = randRange(110, WORLD_HEIGHT - 110);
+        }
         if (this.asteroids.every((a) => dist(a, { x: cx, y: cy }) >= 105)) {
           x = cx;
           y = cy;
@@ -818,8 +883,12 @@ export class BattleSimulation {
       this.flagship.blossomActiveTimer = Math.max(0, this.flagship.blossomActiveTimer - dt);
     }
 
-    // Very light passive Death Blossom trickle; primary charge comes from active kills
-    this.flagship.blossomCharge = Math.min(100, this.flagship.blossomCharge + dt * 0.35);
+    // Very light passive Death Blossom trickle; doubled during active Ion Storm fronts
+    const ionBonus = this.ionFront?.active ? 2.5 : 1;
+    this.flagship.blossomCharge = Math.min(
+      100,
+      this.flagship.blossomCharge + dt * 0.35 * ionBonus,
+    );
 
     // Demo AI for live title-screen skirmish
     if (this.isDemoMode) {
@@ -828,6 +897,7 @@ export class BattleSimulation {
 
     this.updateSpawns(dt);
     this.updateAsteroids(dt);
+    this.updateScenarioHazards(dt);
     this.updateSupportShips(dt);
     this.updateStrikeCraft(dt);
     this.updateEnemies(dt);
@@ -891,6 +961,158 @@ export class BattleSimulation {
       target.maxCrystals = target.crystals;
       this.spawnRing(target.x, target.y, '#c084fc', 16);
     }
+  }
+
+  private updateScenarioHazards(dt: number): void {
+    // 1. Allied Relay income
+    if (this.relay && this.relay.alive) {
+      if (this.relay.hitFlash > 0) this.relay.hitFlash = Math.max(0, this.relay.hitFlash - dt);
+      this.relay.incomeTimer -= dt;
+      if (this.relay.incomeTimer <= 0) {
+        this.relay.incomeTimer = 5.0;
+        this.crystals += 6;
+        this.stats.crystalsHarvested += 6;
+        this.floatingTexts.push({
+          x: this.relay.x,
+          y: this.relay.y - 34,
+          text: '+6 RELAY',
+          color: '#38d9f5',
+          life: 1.0,
+          maxLife: 1.0,
+        });
+      }
+    }
+
+    // 2. Meteor Storm spawning & collisions
+    if (this.mission.scenario === 'meteor_storm') {
+      this.meteorSpawnTimer -= dt;
+      if (this.meteorSpawnTimer <= 0 && this.meteors.length < 4) {
+        this.meteorSpawnTimer = randRange(3.6, 5.4);
+        const fromTop = Math.random() < 0.5;
+        const radius = randRange(18, 25);
+        const vertices: Vec2[] = [];
+        for (let s = 0; s < 7; s++) {
+          const a = (s / 7) * Math.PI * 2;
+          const r = radius * randRange(0.74, 1.18);
+          vertices.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+        }
+        this.meteors.push({
+          id: this.nextId++,
+          x: randRange(460, WORLD_WIDTH - 80),
+          y: fromTop ? -radius - 10 : WORLD_HEIGHT + radius + 10,
+          vx: randRange(-85, -35),
+          vy: fromTop ? randRange(72, 115) : randRange(-115, -72),
+          radius,
+          hp: 80,
+          maxHp: 80,
+          rotation: randRange(0, Math.PI * 2),
+          rotSpeed: randRange(-1.4, 1.4),
+          vertices,
+        });
+      }
+
+      for (let i = this.meteors.length - 1; i >= 0; i--) {
+        const m = this.meteors[i];
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        m.rotation += m.rotSpeed * dt;
+
+        if (m.x < -60 || m.y < -80 || m.y > WORLD_HEIGHT + 80) {
+          this.meteors.splice(i, 1);
+          continue;
+        }
+
+        // Collide with strike craft
+        for (let ci = this.strikeCraft.length - 1; ci >= 0; ci--) {
+          const c = this.strikeCraft[ci];
+          if (distSq(m, c) <= (m.radius + c.radius) ** 2) {
+            c.hp -= 20;
+            this.spawnBurst(c.x, c.y, '#fb923c', 6, 90);
+            if (c.hp <= 0) this.strikeCraft.splice(ci, 1);
+            m.hp -= 20;
+          }
+        }
+        // Collide with enemies
+        for (const e of [...this.enemies]) {
+          if (!e.isBoss && distSq(m, e) <= (m.radius + e.radius) ** 2) {
+            this.damageEnemy(e, 28, 'artillery_shell');
+            m.hp -= 24;
+          }
+        }
+        if (m.hp <= 0) {
+          this.shatterMeteor(m, i);
+        }
+      }
+    }
+
+    // 3. Ion Storm sweeping front
+    if (this.ionFront) {
+      if (this.ionFront.active) {
+        this.ionFront.x -= this.ionFront.speed * dt;
+        if (this.ionFront.x + this.ionFront.width < -40) {
+          this.ionFront.active = false;
+          this.ionFront.cooldown = 7.0;
+        }
+      } else {
+        this.ionFront.cooldown -= dt;
+        if (this.ionFront.cooldown <= 0) {
+          this.ionFront.active = true;
+          this.ionFront.x = WORLD_WIDTH + 40;
+          this.waveBannerText = 'ION FRONT — BLOSSOM CHARGE 2.5x';
+          this.waveBannerTimer = 2.2;
+        }
+      }
+    }
+
+    // 4. Destructible Hive Bio-Spires
+    for (const spire of this.spires) {
+      if (spire.hitFlash > 0) spire.hitFlash = Math.max(0, spire.hitFlash - dt);
+      spire.spawnTimer -= dt;
+      if (spire.spawnTimer <= 0 && this.enemies.length < 40) {
+        spire.spawnTimer = 7.8;
+        this.spawnEnemy(spire.spawnType, 'right', { x: spire.x - 24, y: spire.y - 16 });
+        this.spawnEnemy('swarmer', 'right', { x: spire.x - 24, y: spire.y + 16 });
+      }
+    }
+  }
+
+  private shatterMeteor(m: RogueMeteor, index: number): void {
+    this.meteors.splice(index, 1);
+    this.crystals += 12;
+    this.stats.crystalsHarvested += 12;
+    this.emitSound('explosion_small');
+    this.spawnBurst(m.x, m.y, '#c084fc', 12, 120);
+    this.floatingTexts.push({
+      x: m.x,
+      y: m.y - 10,
+      text: '+12',
+      color: '#d8b4fe',
+      life: 0.9,
+      maxLife: 0.9,
+    });
+  }
+
+  public damageSpire(spire: HiveSpire, rawDamage: number, weapon: WeaponKind): void {
+    const mult = getDamageMultiplier(weapon, 'heavy');
+    spire.hp -= rawDamage * mult;
+    spire.hitFlash = 0.12;
+    if (spire.hp <= 0) {
+      const idx = this.spires.findIndex((s) => s.id === spire.id);
+      if (idx === -1) return;
+      this.spires.splice(idx, 1);
+      this.crystals += 25;
+      this.stats.score += 350;
+      this.emitSound('explosion_large');
+      this.emitShockwave(spire.x, spire.y, 0.04, 0.4);
+      this.screenShake = Math.max(this.screenShake, 10);
+      this.spawnBurst(spire.x, spire.y, '#fb7185', 28, 190);
+      this.spawnRing(spire.x, spire.y, '#fb7185', 52);
+    }
+  }
+
+  private isInsideIonFront(x: number): boolean {
+    if (!this.ionFront || !this.ionFront.active) return false;
+    return x >= this.ionFront.x && x <= this.ionFront.x + this.ionFront.width;
   }
 
   private updateSupportShips(dt: number): void {
@@ -1063,6 +1285,7 @@ export class BattleSimulation {
 
       // Combat craft steering & targeting
       const target = this.pickStrikeCraftTarget(c);
+      const spireTarget = !target ? this.pickSpireTarget(c) : null;
       let desiredAngle = c.angle;
 
       if (target && dist(c, target) <= c.fireRange * 1.65) {
@@ -1075,6 +1298,15 @@ export class BattleSimulation {
 
         if (d <= c.fireRange && c.fireCooldown <= 0) {
           this.fireStrikeCraftWeapon(c, target);
+          c.fireCooldown = c.fireRate;
+        }
+      } else if (spireTarget && dist(c, spireTarget) <= c.fireRange * 1.8) {
+        c.state = 'engage';
+        const d = dist(c, spireTarget);
+        const aimAngle = angleBetween(c, spireTarget);
+        desiredAngle = d < c.fireRange * 0.65 ? aimAngle + 1.1 : aimAngle;
+        if (d <= c.fireRange + spireTarget.radius && c.fireCooldown <= 0) {
+          this.fireStrikeCraftAtPoint(c, spireTarget.x, spireTarget.y);
           c.fireCooldown = c.fireRate;
         }
       } else if (c.path.length >= 2) {
@@ -1123,9 +1355,10 @@ export class BattleSimulation {
       }
 
       const turnRate = c.type === 'bomber' ? 3.8 : 6.4;
+      const ionSlow = this.isInsideIonFront(c.x) ? 0.78 : 1;
       c.angle = rotateToward(c.angle, desiredAngle, turnRate * dt);
-      c.vx = Math.cos(c.angle) * c.speed + sepX * 42;
-      c.vy = Math.sin(c.angle) * c.speed + sepY * 42;
+      c.vx = Math.cos(c.angle) * c.speed * ionSlow + sepX * 42;
+      c.vy = Math.sin(c.angle) * c.speed * ionSlow + sepY * 42;
       c.x = clamp(c.x + c.vx * dt, 24, WORLD_WIDTH - 24);
       c.y = clamp(c.y + c.vy * dt, 24, WORLD_HEIGHT - 24);
     }
@@ -1241,6 +1474,52 @@ export class BattleSimulation {
       }
     }
     return best;
+  }
+
+  private pickSpireTarget(c: StrikeCraft): HiveSpire | null {
+    let best: HiveSpire | null = null;
+    let bestD = c.fireRange * 1.9;
+    for (const s of this.spires) {
+      const d = dist(c, s);
+      if (d < bestD) {
+        bestD = d;
+        best = s;
+      }
+    }
+    return best;
+  }
+
+  private fireStrikeCraftAtPoint(c: StrikeCraft, tx: number, ty: number): void {
+    const angle = angleBetween(c, { x: tx, y: ty });
+    const kind: WeaponKind =
+      c.type === 'fighter'
+        ? 'fighter_laser'
+        : c.type === 'interceptor'
+          ? 'interceptor_pulse'
+          : 'bomber_torpedo';
+    const speed = c.type === 'bomber' ? 310 : c.type === 'interceptor' ? 540 : 480;
+    const color =
+      c.type === 'fighter'
+        ? '#38d9f5'
+        : c.type === 'interceptor'
+          ? '#34d399'
+          : '#facc15';
+    this.projectiles.push({
+      id: this.nextId++,
+      team: 'player',
+      kind,
+      x: c.x + Math.cos(angle) * 10,
+      y: c.y + Math.sin(angle) * 10,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      damage: c.damage,
+      radius: c.type === 'bomber' ? 5.5 : 3.2,
+      life: 1.4,
+      maxLife: 1.4,
+      splashRadius: c.type === 'bomber' ? 28 : 0,
+      color,
+    });
+    this.emitSound(c.type === 'bomber' ? 'torpedo' : 'laser');
   }
 
   private fireStrikeCraftWeapon(c: StrikeCraft, target: EnemyShip): void {
@@ -1428,8 +1707,8 @@ export class BattleSimulation {
     }
   }
 
-  private pickEnemyTarget(e: EnemyShip): { pos: Vec2; kind: 'craft' | 'ship' | 'flagship' } {
-    // Acid bombers and heavies prioritize support carriers or flagship
+  private pickEnemyTarget(e: EnemyShip): { pos: Vec2; kind: 'craft' | 'ship' | 'relay' | 'flagship' } {
+    // Acid bombers and heavies prioritize support carriers, relay, or flagship
     if (e.type !== 'acid_bomber' && e.armor !== 'heavy') {
       let nearestCraft: StrikeCraft | null = null;
       let bestD = 175;
@@ -1441,6 +1720,11 @@ export class BattleSimulation {
         }
       }
       if (nearestCraft) return { pos: nearestCraft, kind: 'craft' };
+    }
+
+    // Prioritize forward Allied Relay when closer than carriers
+    if (this.relay && this.relay.alive && dist(e, this.relay) < 340) {
+      return { pos: this.relay, kind: 'relay' };
     }
 
     // Nearest support ship if closer than flagship
@@ -1519,6 +1803,30 @@ export class BattleSimulation {
             break;
           }
         }
+        // Player projectiles vs Hive Spires
+        if (!hit) {
+          for (const spire of [...this.spires]) {
+            if (distSq(p, spire) <= (p.radius + spire.radius) ** 2) {
+              this.damageSpire(spire, p.damage, p.kind);
+              this.spawnBurst(p.x, p.y, p.color, 5, 85);
+              hit = true;
+              break;
+            }
+          }
+        }
+        // Player projectiles vs Rogue Meteors
+        if (!hit) {
+          for (let mi = this.meteors.length - 1; mi >= 0; mi--) {
+            const m = this.meteors[mi];
+            if (distSq(p, m) <= (p.radius + m.radius) ** 2) {
+              m.hp -= p.damage;
+              this.spawnBurst(p.x, p.y, '#c084fc', 4, 70);
+              if (m.hp <= 0) this.shatterMeteor(m, mi);
+              hit = true;
+              break;
+            }
+          }
+        }
         if (hit) this.projectiles.splice(i, 1);
       } else {
         // Enemy projectile vs player units
@@ -1537,6 +1845,27 @@ export class BattleSimulation {
             hit = true;
             break;
           }
+        }
+
+        // Check Allied Relay
+        if (
+          !hit &&
+          this.relay &&
+          this.relay.alive &&
+          distSq(p, this.relay) <= (p.radius + this.relay.radius) ** 2
+        ) {
+          this.relay.hp = Math.max(0, this.relay.hp - p.damage);
+          this.relay.hitFlash = 0.16;
+          this.spawnBurst(p.x, p.y, '#38d9f5', 5, 80);
+          if (this.relay.hp <= 0) {
+            this.relay.alive = false;
+            this.emitSound('explosion_large');
+            this.emitShockwave(this.relay.x, this.relay.y, 0.035, 0.32);
+            this.spawnBurst(this.relay.x, this.relay.y, '#38d9f5', 24, 170);
+            this.waveBannerText = 'ORBITAL RELAY LOST';
+            this.waveBannerTimer = 2.4;
+          }
+          hit = true;
         }
 
         // Check support ships
@@ -1574,6 +1903,19 @@ export class BattleSimulation {
       if (d <= radius + e.radius) {
         const falloff = clamp(1 - (d / (radius + e.radius)) * 0.45, 0.55, 1);
         this.damageEnemy(e, damage * falloff, 'artillery_shell');
+      }
+    }
+    for (const spire of [...this.spires]) {
+      const d = dist({ x, y }, spire);
+      if (d <= radius + spire.radius) {
+        this.damageSpire(spire, damage, 'artillery_shell');
+      }
+    }
+    for (let mi = this.meteors.length - 1; mi >= 0; mi--) {
+      const m = this.meteors[mi];
+      if (dist({ x, y }, m) <= radius + m.radius) {
+        m.hp -= damage;
+        if (m.hp <= 0) this.shatterMeteor(m, mi);
       }
     }
   }
@@ -1738,7 +2080,8 @@ export class BattleSimulation {
       !this.mission.isEndless &&
       this.currentWaveIndex === this.mission.waves.length - 1 &&
       this.pendingSpawns.length === 0 &&
-      this.enemies.length === 0
+      this.enemies.length === 0 &&
+      this.spires.length === 0
     ) {
       this.finished = true;
       this.emitSound('victory');

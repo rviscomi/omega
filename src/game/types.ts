@@ -234,6 +234,57 @@ export type SoundKind =
   | 'defeat'
   | 'ui_click';
 
+export type MissionScenario =
+  | 'standard'
+  | 'relay_defense'
+  | 'meteor_storm'
+  | 'ion_storm'
+  | 'hive_spires';
+
+export interface AlliedRelay {
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  radius: number;
+  incomeTimer: number;
+  hitFlash: number;
+  alive: boolean;
+}
+
+export interface RogueMeteor {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  hp: number;
+  maxHp: number;
+  rotation: number;
+  rotSpeed: number;
+  vertices: Vec2[];
+}
+
+export interface IonFront {
+  x: number;
+  width: number;
+  speed: number;
+  active: boolean;
+  cooldown: number;
+}
+
+export interface HiveSpire {
+  id: number;
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  radius: number;
+  spawnTimer: number;
+  spawnType: EnemyType;
+  hitFlash: number;
+}
 export interface WaveGroup {
   type: EnemyType;
   count: number;
@@ -254,6 +305,7 @@ export interface MissionDef {
   missionInSystem: number; // 1..6
   code: string; // e.g. "SOL-01"
   name: string;
+  scenario: MissionScenario;
   briefing: string;
   startingCrystals: number;
   startingShips: SupportShipType[];
